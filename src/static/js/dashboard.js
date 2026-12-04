@@ -189,7 +189,7 @@ async function cargarProyecto(idProyecto) {
         const p = await api.consultarProyecto(idProyecto);
         proyectoActivo = p;
         actualizarVistaProyecto();
-        await cargarMiembrosProyecto(proyectoActivo.id);
+        await Promise.all([cargarMiembrosProyecto(proyectoActivo.id), cargarTareasProyecto(proyectoActivo.id)]);
 
         const selector = document.getElementById('selector-proyectos');
         if (selector) selector.value = p.id;
@@ -219,6 +219,10 @@ function actualizarVistaProyecto() {
 
 // Eventos de modales y formularios
 function setupModals() {
+    document.getElementById('nueva-tarea').addEventListener('click', abrirFormularioTarea);
+    document.getElementById('form-crear-tarea').addEventListener('submit', asignarTarea);
+    document.getElementById('form-rechazar-tarea').addEventListener('submit', confirmarRechazoTarea);
+
     // Abrir modales
     document.querySelectorAll('[data-open-modal]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -264,7 +268,7 @@ function setupModals() {
                 proyectoActivo = nuevoPry;
                 actualizarVistaProyecto();
                 await cargarListaProyectos();
-                await cargarMiembrosProyecto(proyectoActivo.id);
+                await Promise.all([cargarMiembrosProyecto(proyectoActivo.id), cargarTareasProyecto(proyectoActivo.id)]);
             } catch (err) {
                 mostrarToast(err.message, 'error');
             } finally {
@@ -315,6 +319,7 @@ function setupModals() {
                 formAsignarMiembro.reset();
                 formAsignarMiembro.closest('.modal-backdrop').classList.remove('active');
                 await cargarMiembrosProyecto(idPry);
+                if (idPry === proyectoActivo.id) await cargarTareasProyecto(idPry);
             } catch (err) {
                 mostrarToast(err.message, 'error');
             } finally {
@@ -429,6 +434,198 @@ function setupLogout() {
     }
 }
 
+
+const accionesTarea = {
+    Pendiente: [['iniciar', 'Iniciar']],
+    'En progreso': [['enviar_revision', 'Enviar a revisión']],
+    'En revisión': [['aprobar', 'Aprobar'], ['rechazar', 'Rechazar']],
+    Finalizada: [],
+};
+let solicitudTareas = 0;
+
+function mensajeTareas(tbody, mensaje) {
+    const fila = tbody.insertRow();
+    const celda = fila.insertCell();
+    celda.colSpan = 6;
+    celda.textContent = mensaje;
+}
+
+async function cargarTareasProyecto(idProyecto) {
+    const solicitud = ++solicitudTareas;
+    const tbody = document.getElementById('tareas-tbody');
+    tbody.replaceChildren();
+    mensajeTareas(tbody, 'Cargando tareas…');
+
+    try {
+        const [tareas, miembros] = await Promise.all([
+            api.listarTareas(idProyecto),
+            api.listarMiembros(idProyecto),
+        ]);
+        if (solicitud !== solicitudTareas || proyectoActivo.id !== idProyecto) return;
+
+        const roles = new Map(miembros.map(miembro => [miembro.id_usuario, miembro.rol]));
+        tbody.replaceChildren();
+        if (tareas.length === 0) {
+            mensajeTareas(tbody, miembros.length
+                ? 'Este proyecto no tiene tareas.'
+                : 'Asigna un integrante al proyecto para crear tareas.');
+        }
+        for (const tarea of tareas) {
+            const fila = tbody.insertRow();
+            const titulo = fila.insertCell();
+            titulo.textContent = tarea.titulo;
+            if (tarea.descripcion) {
+                const descripcion = document.createElement('div');
+                descripcion.textContent = tarea.descripcion;
+                titulo.append(descripcion);
+            }
+            if (tarea.motivo_rechazo) {
+                const motivo = document.createElement('div');
+                motivo.textContent = `Motivo del último rechazo: ${tarea.motivo_rechazo}`;
+                titulo.append(motivo);
+            }
+            const nombre = obtenerNombreUsuario(tarea.id_usuario);
+            fila.insertCell().textContent = `${nombre} (${roles.get(tarea.id_usuario)})`;
+            fila.insertCell().textContent = tarea.hito || '—';
+            fila.insertCell().textContent = tarea.fecha_limite;
+            fila.insertCell().textContent = tarea.vencida ? `${tarea.estado} · Vencida` : tarea.estado;
+
+            const acciones = fila.insertCell();
+            for (const [accion, etiqueta] of accionesTarea[tarea.estado]) {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'btn-secondary btn-sm';
+                boton.textContent = etiqueta;
+                boton.addEventListener('click', async () => {
+                    if (accion === 'rechazar') {
+                        abrirRechazoTarea(idProyecto, tarea.id_tarea);
+                        return;
+                    }
+                    const botones = [...acciones.querySelectorAll('button')];
+                    botones.forEach(control => { control.disabled = true; });
+                    try {
+                        await api.cambiarEstadoTarea(idProyecto, tarea.id_tarea, accion);
+                        if (proyectoActivo.id === idProyecto) await cargarTareasProyecto(idProyecto);
+                        mostrarToast('Estado de la tarea actualizado.');
+                    } catch (error) {
+                        mostrarToast(error.message, 'error');
+                        botones.forEach(control => { control.disabled = false; });
+                    }
+                });
+                acciones.append(boton);
+            }
+        }
+    } catch (error) {
+        if (solicitud !== solicitudTareas || proyectoActivo.id !== idProyecto) return;
+        tbody.replaceChildren();
+        mensajeTareas(tbody, error.message);
+    }
+}
+
+
+function abrirRechazoTarea(idProyecto, idTarea) {
+    const formulario = document.getElementById('form-rechazar-tarea');
+    formulario.reset();
+    formulario.dataset.proyecto = idProyecto;
+    formulario.dataset.tarea = idTarea;
+    formulario.closest('.modal-backdrop').classList.add('active');
+    formulario.elements.motivo_rechazo.focus();
+}
+
+async function confirmarRechazoTarea(evento) {
+    evento.preventDefault();
+    const formulario = evento.currentTarget;
+    const { proyecto, tarea } = formulario.dataset;
+    const motivo = formulario.elements.motivo_rechazo.value.trim();
+    if (!motivo) {
+        mostrarToast('Escribe el motivo del rechazo.', 'error');
+        return;
+    }
+
+    const boton = formulario.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    try {
+        await api.cambiarEstadoTarea(proyecto, tarea, 'rechazar', motivo);
+        formulario.closest('.modal-backdrop').classList.remove('active');
+        if (proyectoActivo.id === proyecto) await cargarTareasProyecto(proyecto);
+        mostrarToast('Tarea rechazada.');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+let solicitudResponsables = 0;
+
+async function abrirFormularioTarea() {
+    const idProyecto = proyectoActivo.id;
+    if (!listaProyectos.some(proyecto => proyecto.id === idProyecto)) {
+        mostrarToast('Crea o selecciona un proyecto antes de asignar una tarea.', 'error');
+        return;
+    }
+
+    const solicitud = ++solicitudResponsables;
+    const formulario = document.getElementById('form-crear-tarea');
+    const modal = document.getElementById('modal-crear-tarea');
+    const selector = document.getElementById('tarea-responsable');
+    const mensaje = document.getElementById('tarea-responsable-mensaje');
+    const boton = formulario.querySelector('button[type="submit"]');
+
+    formulario.dataset.proyecto = idProyecto;
+    selector.replaceChildren();
+    selector.disabled = true;
+    boton.disabled = true;
+    mensaje.textContent = 'Cargando integrantes…';
+    modal.classList.add('active');
+    document.getElementById('tarea-titulo').focus();
+
+    try {
+        const miembros = await api.listarMiembros(idProyecto);
+        if (solicitud !== solicitudResponsables) return;
+        if (miembros.length === 0) {
+            mensaje.textContent = 'Asigna un integrante al proyecto en Administración de Miembros y Roles.';
+            return;
+        }
+
+        selector.add(new Option('Selecciona un integrante', ''));
+        for (const miembro of miembros) {
+            const nombre = obtenerNombreUsuario(miembro.id_usuario);
+            selector.add(new Option(`${nombre} (${miembro.rol})`, miembro.id_usuario));
+        }
+        selector.disabled = false;
+        boton.disabled = false;
+        mensaje.textContent = '';
+    } catch (error) {
+        if (solicitud !== solicitudResponsables) return;
+        mensaje.textContent = `${error.message} Cierra el formulario y vuelve a intentar.`;
+    }
+}
+
+async function asignarTarea(evento) {
+    evento.preventDefault();
+    const formulario = evento.currentTarget;
+    const idProyecto = formulario.dataset.proyecto;
+    if (idProyecto !== proyectoActivo.id) {
+        mostrarToast('El proyecto cambió. Vuelve a abrir Nueva tarea.', 'error');
+        return;
+    }
+
+    const boton = formulario.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    try {
+        await api.crearTarea(idProyecto, Object.fromEntries(new FormData(formulario)));
+        formulario.reset();
+        formulario.closest('.modal-backdrop').classList.remove('active');
+        if (proyectoActivo.id === idProyecto) await cargarTareasProyecto(idProyecto);
+        mostrarToast('Tarea asignada.');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    } finally {
+        boton.disabled = false;
+    }
+}
+
 // Inicio
 window.addEventListener('DOMContentLoaded', async () => {
     await inicializarSesion();
@@ -436,13 +633,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     setupLogout();
     await cargarListaProyectos();
 
-    try {
-        const p = await api.consultarProyecto('PRY001');
-        proyectoActivo = p;
-        actualizarVistaProyecto();
-    } catch (e) {
-        actualizarVistaProyecto();
+    if (listaProyectos.length) {
+        await cargarProyecto(listaProyectos.find(p => p.id === proyectoActivo.id)?.id || listaProyectos[0].id);
     }
-
-    await cargarMiembrosProyecto(proyectoActivo.id);
 });

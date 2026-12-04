@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import date
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
@@ -14,9 +15,13 @@ from src.models.schemas import (
     MatriculaResponse,
     ProyectoCreate,
     ProyectoResponse,
+    TareaCambioEstado,
+    TareaCreate,
+    TareaResponse,
     VerificarPermisoRequest,
     VerificarPermisoResponse,
 )
+from src.models.tarea import EstadoFinalizada, Tarea
 from src.route.autenticacion_routes import _usuario_de_token
 from src.services.administracion_facade import AdministracionFacade
 from src.services.autenticacion import JWT_COOKIE_NAME
@@ -195,3 +200,32 @@ def verificar_permiso(id_proyecto: str, id_usuario: str, datos: VerificarPermiso
         )
     except (EntidadNoEncontrada, NotImplementedError) as e:
         _manejar_excepcion(e)
+
+
+def _respuesta_tarea(tarea: Tarea) -> TareaResponse:
+    vencida = tarea.fecha_limite < date.today() and not isinstance(tarea.estado_actual, EstadoFinalizada)
+    return TareaResponse(**tarea.to_dict(), vencida=vencida)
+
+
+@router.get("/proyectos/{id_proyecto}/tareas", response_model=list[TareaResponse])
+def listar_tareas(id_proyecto: str):
+    try:
+        return [_respuesta_tarea(tarea) for tarea in _facade.listar_tareas(id_proyecto)]
+    except EntidadNoEncontrada as error:
+        _manejar_excepcion(error)
+
+
+@router.post("/proyectos/{id_proyecto}/tareas", response_model=TareaResponse, status_code=status.HTTP_201_CREATED)
+def asignar_tarea(id_proyecto: str, datos: TareaCreate):
+    try:
+        return _respuesta_tarea(_facade.asignar_tarea(id_proyecto, **datos.model_dump()))
+    except (EntidadNoEncontrada, EntidadDuplicada) as error:
+        _manejar_excepcion(error)
+
+
+@router.patch("/proyectos/{id_proyecto}/tareas/{id_tarea}/estado", response_model=TareaResponse)
+def cambiar_estado_tarea(id_proyecto: str, id_tarea: str, datos: TareaCambioEstado):
+    try:
+        return _respuesta_tarea(_facade.cambiar_estado_tarea(id_proyecto, id_tarea, **datos.model_dump()))
+    except (EntidadNoEncontrada, ReglaNegocioError) as error:
+        _manejar_excepcion(error)

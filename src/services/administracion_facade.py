@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from src.models.matricula import Matricula
 from src.models.miembro_proyecto import MiembroProyecto
 from src.models.proyecto import Proyecto
+from src.models.tarea import Tarea
 from src.services.gestor_matricula import GestorMatricula
 from src.services.gestor_permiso import GestorPermiso
 from src.services.gestor_proyectos import GestorProyectos
+from src.services.gestor_tareas import GestorTareas
 
 
 class AdministracionFacade:
@@ -17,6 +21,23 @@ class AdministracionFacade:
         self._gestor_proyectos = GestorProyectos()
         self._gestor_matricula = GestorMatricula()
         self._gestor_permiso = GestorPermiso()
+        self._gestor_tareas = GestorTareas(self._gestor_permiso, self._gestor_proyectos)
+
+    def asignar_tarea(
+        self, id_proyecto: str, id_usuario: str, titulo: str, fecha_limite: date,
+        descripcion: str = "", hito: str = "",
+    ) -> Tarea:
+        return self._gestor_tareas.asignar_tarea(
+            id_proyecto, id_usuario, titulo, fecha_limite, descripcion, hito,
+        )
+
+    def listar_tareas(self, id_proyecto: str) -> list[Tarea]:
+        return self._gestor_tareas.listar_tareas(id_proyecto)
+
+    def cambiar_estado_tarea(
+        self, id_proyecto: str, id_tarea: str, accion: str, motivo_rechazo: str | None = None,
+    ) -> Tarea:
+        return self._gestor_tareas.cambiar_estado(id_proyecto, id_tarea, accion, motivo_rechazo)
 
     def crear_proyecto(self, id: str, nombre: str, descripcion: str) -> Proyecto:
         """Crea un proyecto delegando en GestorProyectos."""

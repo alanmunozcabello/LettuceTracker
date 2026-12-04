@@ -87,6 +87,9 @@ def client(monkeypatch):
         ("GET", "/matriculas"),
         ("POST", "/matriculas"),
         ("POST", "/proyectos/PRY001/miembros"),
+        ("GET", "/proyectos/PRY001/tareas"),
+        ("POST", "/proyectos/PRY001/tareas"),
+        ("PATCH", "/proyectos/PRY001/tareas/TAR-001/estado"),
     ],
 )
 def test_operaciones_administrativas_requieren_permiso(client, metodo, ruta):
@@ -334,3 +337,66 @@ def test_importacion_json_se_ejecuta_una_sola_vez(datos_aislados):
     archivo.write_text("[]", encoding="utf-8")
     inicializar_datos_semilla()
     assert buscar_registro("proyectos", "id", "PRY001")["nombre"] == proyecto["nombre"]
+
+
+def test_flujo_tareas_respeta_pertenencia_y_estados(client):
+    proyecto = "/api/v1/administracion/proyectos"
+    assert client.post(proyecto, json={"id": "PRY001", "nombre": "Equipo A"}).status_code == 201
+    assert client.post(proyecto, json={"id": "PRY002", "nombre": "Equipo B"}).status_code == 201
+    tareas = f"{proyecto}/PRY001/tareas"
+    datos = {"id_usuario": "USR002", "titulo": "Revisar O'Connor", "fecha_limite": "2000-01-01"}
+    assert client.post(tareas, json=datos).status_code == 404
+    miembro = {"id_usuario": "USR002", "rol": "Tester"}
+    assert client.post(f"{proyecto}/PRY001/miembros", json=miembro).status_code == 201
+    assert client.post(tareas, json={**datos, "fecha_limite": "2026-02-30"}).status_code == 422
+
+    respuesta = client.post(tareas, json=datos)
+    assert respuesta.status_code == 201
+    tarea = respuesta.json()
+    assert tarea["estado"] == "Pendiente"
+    assert tarea["vencida"] is True
+    estado = f"{tareas}/{tarea['id_tarea']}/estado"
+    otro_proyecto = estado.replace("PRY001", "PRY002")
+    assert client.patch(otro_proyecto, json={"accion": "iniciar"}).status_code == 404
+    assert client.patch(estado, json={"accion": "aprobar"}).status_code == 400
+
+    for accion, esperado in [
+        ("iniciar", "En progreso"),
+        ("enviar_revision", "En revisión"),
+        ("rechazar", "En progreso"),
+        ("enviar_revision", "En revisión"),
+        ("aprobar", "Finalizada"),
+    ]:
+        datos_estado = {"accion": accion}
+        if accion == "rechazar":
+            assert client.patch(estado, json=datos_estado).status_code == 422
+            assert client.patch(estado, json={**datos_estado, "motivo_rechazo": "   "}).status_code == 422
+            datos_estado["motivo_rechazo"] = "  Ajustar los casos de prueba.  "
+        respuesta = client.patch(estado, json=datos_estado)
+        assert respuesta.status_code == 200
+        assert respuesta.json()["estado"] == esperado
+
+    assert client.patch(estado, json={"accion": "iniciar"}).status_code == 400
+    assert client.get(tareas).json() == [{
+        **tarea, "estado": "Finalizada", "vencida": False,
+        "motivo_rechazo": "Ajustar los casos de prueba.",
+    }]
+    assert client.get(f"{proyecto}/PRY002/tareas").json() == []
+
+
+def test_migracion_de_sqlite_v1_conserva_datos_y_agrega_tareas(client, datos_aislados):
+    import sqlite3
+    from contextlib import closing
+    from src.services.persistencia_sqlite import inicializar_datos_semilla
+
+    proyecto = "/api/v1/administracion/proyectos"
+    assert client.post(proyecto, json={"id": "PRY001", "nombre": "Existente"}).status_code == 201
+    with closing(sqlite3.connect(datos_aislados / "lettuce_tracker.sqlite3")) as conexion:
+        with conexion:
+            conexion.execute("DROP TABLE tareas")
+            conexion.execute("PRAGMA user_version = 1")
+
+    inicializar_datos_semilla()
+    inicializar_datos_semilla()
+    assert client.get(f"{proyecto}/PRY001").json()["nombre"] == "Existente"
+    assert client.get(f"{proyecto}/PRY001/tareas").json() == []

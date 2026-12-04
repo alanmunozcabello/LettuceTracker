@@ -1,7 +1,37 @@
 // Cliente API REST con Fetch
 const API_BASE = '/api/v1';
 
+async function peticionTareas(idProyecto, sufijo = '', metodo = 'GET', datos) {
+    const url = `${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto)}/tareas${sufijo}`;
+    const opciones = { method: metodo, credentials: 'same-origin', cache: 'no-store' };
+    if (datos !== undefined) {
+        opciones.headers = { 'Content-Type': 'application/json' };
+        opciones.body = JSON.stringify(datos);
+    }
+    const res = await fetch(url, opciones);
+    const cuerpo = await res.json();
+    if (!res.ok) {
+        const mensaje = typeof cuerpo.detail === 'string'
+            ? cuerpo.detail
+            : cuerpo.detail?.[0]?.msg || 'Error al procesar la tarea.';
+        throw new Error(mensaje);
+    }
+    return cuerpo;
+}
+
 export const api = {
+    listarTareas(idProyecto) {
+        return peticionTareas(idProyecto);
+    },
+
+    crearTarea(idProyecto, datos) {
+        return peticionTareas(idProyecto, '', 'POST', datos);
+    },
+
+    cambiarEstadoTarea(idProyecto, idTarea, accion, motivoRechazo) {
+        return peticionTareas(idProyecto, `/${encodeURIComponent(idTarea)}/estado`, 'PATCH', { accion, motivo_rechazo: motivoRechazo });
+    },
+
     // Sesión actual
     async getSesion() {
         const res = await fetch(`${API_BASE}/auth/me`, {

@@ -355,7 +355,7 @@
                     <p class="tasks-panel-subtitle">Monitoreo de actividades por integrante y fecha límite</p>
                 </div>
 
-                <button type="button" class="btn-primary btn-sm">
+                <button type="button" class="btn-primary btn-sm" id="nueva-tarea">
                     <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
                     </svg>
@@ -371,60 +371,12 @@
                             <th scope="col">Responsable (Rol)</th>
                             <th scope="col">Hito</th>
                             <th scope="col">Fecha Límite</th>
-                            <th scope="col" style="text-align: center;">Estado</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td class="task-name-cell">Diseño preliminar de matriz de trazado</td>
-                            <td>
-                                <div class="assignee-badge">
-                                    <span class="assignee-avatar">NU</span>
-                                    <span>Nicolas Urbina <span class="assignee-role" data-assignee-role="USR001">(Desarrollador)</span></span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge badge-blue">Hito 1</span>
-                            </td>
-                            <td>10-Sep-2026</td>
-                            <td style="text-align: center;">
-                                <span class="status-pill status-in-progress">En Progreso</span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td class="task-name-cell">Especificación de casos de prueba</td>
-                            <td>
-                                <div class="assignee-badge">
-                                    <span class="assignee-avatar">CA</span>
-                                    <span>Cristian Aliaga <span class="assignee-role" data-assignee-role="USR002">(Tester)</span></span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge badge-blue">Hito 1</span>
-                            </td>
-                            <td>12-Sep-2026</td>
-                            <td style="text-align: center;">
-                                <span class="status-pill status-pending">Pendiente</span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td class="task-name-cell">Configuración inicial SSO institucional</td>
-                            <td>
-                                <div class="assignee-badge">
-                                    <span class="assignee-avatar">AM</span>
-                                    <span>Alan Muñoz <span class="assignee-role" data-assignee-role="USR003">(Arquitecto)</span></span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge badge-blue">Hito 1</span>
-                            </td>
-                            <td>08-Sep-2026</td>
-                            <td style="text-align: center;">
-                                <span class="status-pill status-completed">Completado</span>
-                            </td>
-                        </tr>
+                    <tbody id="tareas-tbody">
+                        <tr><td colspan="6">Selecciona un proyecto para ver sus tareas.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -443,6 +395,63 @@
     </footer>
 
     <!-- Modales -->
+    <div id="modal-rechazar-tarea" class="modal-backdrop">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="titulo-rechazo-tarea">
+            <div class="modal-header">
+                <h3 id="titulo-rechazo-tarea" class="modal-title">Rechazar tarea</h3>
+                <button type="button" class="modal-close-btn" data-close-modal aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="form-rechazar-tarea">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="tarea-motivo-rechazo" class="form-label">Motivo del rechazo</label>
+                        <textarea id="tarea-motivo-rechazo" name="motivo_rechazo" class="form-control" rows="4" required maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
+                    <button type="submit" class="btn-primary">Confirmar rechazo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="modal-crear-tarea" class="modal-backdrop">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-tarea">
+            <div class="modal-header">
+                <h3 id="titulo-modal-tarea" class="modal-title">Nueva tarea</h3>
+                <button type="button" class="modal-close-btn" data-close-modal aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="form-crear-tarea">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="tarea-titulo" class="form-label">Título</label>
+                        <input id="tarea-titulo" name="titulo" class="form-control" required maxlength="150">
+                    </div>
+                    <div class="form-group">
+                        <label for="tarea-descripcion" class="form-label">Descripción</label>
+                        <textarea id="tarea-descripcion" name="descripcion" class="form-control" rows="3" maxlength="500"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="tarea-responsable" class="form-label">Responsable</label>
+                        <select id="tarea-responsable" name="id_usuario" class="form-control" aria-describedby="tarea-responsable-mensaje" required></select>
+                        <p id="tarea-responsable-mensaje" class="form-hint" role="status"></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="tarea-hito" class="form-label">Hito</label>
+                        <input id="tarea-hito" name="hito" class="form-control" maxlength="80">
+                    </div>
+                    <div class="form-group">
+                        <label for="tarea-fecha" class="form-label">Fecha límite</label>
+                        <input id="tarea-fecha" name="fecha_limite" class="form-control" type="date" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
+                    <button type="submit" class="btn-primary">Asignar tarea</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <!-- Modal crear proyecto -->
     <div id="modal-crear-proyecto" class="modal-backdrop">
         <div class="modal-card">

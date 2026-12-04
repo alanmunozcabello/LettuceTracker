@@ -18,6 +18,8 @@ _COLUMNAS = {
     "proyectos": ("id", "nombre", "descripcion", "estado", "fecha"),
     "matriculas": ("id_matricula", "id_usuario", "id_curso", "fecha"),
     "miembros": ("id_miembro", "id_proyecto", "id_usuario", "rol"),
+    "tareas": ("id_tarea", "id_proyecto", "id_usuario", "titulo", "descripcion", "hito",
+               "fecha_limite", "estado", "motivo_rechazo"),
 }
 
 _ESQUEMA = (
@@ -47,6 +49,33 @@ _ESQUEMA = (
         UNIQUE (id_proyecto, id_usuario)
     )""",
 )
+
+
+_ESQUEMA_TAREAS = """
+    CREATE TABLE tareas (
+        id_tarea TEXT PRIMARY KEY NOT NULL,
+        id_proyecto TEXT NOT NULL,
+        id_usuario TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        descripcion TEXT NOT NULL,
+        hito TEXT NOT NULL,
+        fecha_limite TEXT NOT NULL,
+        estado TEXT NOT NULL CHECK (estado IN ('Pendiente', 'En progreso', 'En revisión', 'Finalizada')),
+        FOREIGN KEY (id_proyecto, id_usuario) REFERENCES miembros(id_proyecto, id_usuario)
+    )
+"""
+
+
+def actualizar_estado_tarea(
+    id_tarea: str, anterior: str, estado: str, motivo_rechazo: str | None,
+) -> bool:
+    with _conexion() as conexion:
+        resultado = conexion.execute(
+            """UPDATE tareas SET estado = ?, motivo_rechazo = COALESCE(?, motivo_rechazo)
+               WHERE id_tarea = ? AND estado = ?""",
+            (estado, motivo_rechazo, id_tarea, anterior),
+        )
+        return resultado.rowcount == 1
 
 
 @contextmanager
@@ -80,7 +109,7 @@ def agregar_registro(nombre: str, registro: dict[str, Any]) -> None:
             _insertar(conexion, nombre, registro)
     except sqlite3.IntegrityError as error:
         if error.sqlite_errorcode in (sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY, sqlite3.SQLITE_CONSTRAINT_UNIQUE):
-            entidad = {"proyectos": "Proyecto", "matriculas": "Matricula"}[nombre]
+            entidad = {"proyectos": "Proyecto", "matriculas": "Matricula", "tareas": "Tarea"}[nombre]
             raise EntidadDuplicada(entidad, registro[_COLUMNAS[nombre][0]]) from error
         raise
 
@@ -130,25 +159,35 @@ def inicializar_datos_semilla() -> None:
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
     with _conexion() as conexion:
         conexion.execute("BEGIN IMMEDIATE")
-        if conexion.execute("PRAGMA user_version").fetchone()[0] != 0:
-            return
+        version = conexion.execute("PRAGMA user_version").fetchone()[0]
+        if version == 0:
+            _importar_datos_iniciales(conexion)
+        if version < 2:
+            conexion.execute(_ESQUEMA_TAREAS)
+            conexion.execute("CREATE INDEX tareas_por_proyecto ON tareas (id_proyecto)")
+        if version < 3:
+            conexion.execute("ALTER TABLE tareas ADD COLUMN motivo_rechazo TEXT")
+            conexion.execute("PRAGMA user_version = 3")
 
-        for sentencia in _ESQUEMA:
-            conexion.execute(sentencia)
 
-        semillas = _semillas()
-        for nombre, columnas in _COLUMNAS.items():
-            archivo = _DATA_DIR / f"{nombre}.json"
-            registros = (
-                json.loads(archivo.read_text(encoding="utf-8"))
-                if archivo.exists()
-                else semillas.get(nombre, [])
-            )
-            for registro in registros:
-                _insertar(conexion, nombre, {
-                    columna: registro[columna] for columna in columnas if columna in registro
-                })
-        conexion.execute("PRAGMA user_version = 1")
+def _importar_datos_iniciales(conexion) -> None:
+
+    for sentencia in _ESQUEMA:
+        conexion.execute(sentencia)
+
+    semillas = _semillas()
+    for nombre in ("usuarios", "cursos", "proyectos", "matriculas", "miembros"):
+        columnas = _COLUMNAS[nombre]
+        archivo = _DATA_DIR / f"{nombre}.json"
+        registros = (
+            json.loads(archivo.read_text(encoding="utf-8"))
+            if archivo.exists()
+            else semillas.get(nombre, [])
+        )
+        for registro in registros:
+            _insertar(conexion, nombre, {
+                columna: registro[columna] for columna in columnas if columna in registro
+            })
 
 
 def _semillas():

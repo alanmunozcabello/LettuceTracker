@@ -8,7 +8,10 @@ para que el cliente no pueda manipular campos controlados por el servidor.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, field_validator
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.models.miembro_proyecto import ROLES_PERMITIDOS
 
@@ -200,3 +203,38 @@ class VerificarPermisoResponse(BaseModel):
     id_usuario: str
     rol_solicitado: str
     tiene_permiso: bool
+
+
+class TareaCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    id_usuario: str = Field(min_length=1, max_length=50)
+    titulo: str = Field(min_length=1, max_length=150)
+    descripcion: str = Field(default="", max_length=500)
+    hito: str = Field(default="", max_length=80)
+    fecha_limite: date
+
+
+class TareaResponse(TareaCreate):
+    id_tarea: str
+    id_proyecto: str
+    estado: str
+    vencida: bool
+    motivo_rechazo: str | None = None
+
+
+class TareaCambioEstado(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    accion: Literal["iniciar", "enviar_revision", "aprobar", "rechazar"]
+    motivo_rechazo: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validar_motivo_rechazo(self) -> "TareaCambioEstado":
+        if self.accion == "rechazar":
+            self.motivo_rechazo = (self.motivo_rechazo or "").strip()
+            if not self.motivo_rechazo:
+                raise ValueError("Escribe el motivo del rechazo.")
+        elif self.motivo_rechazo is not None:
+            raise ValueError("El motivo solo corresponde a un rechazo.")
+        return self
