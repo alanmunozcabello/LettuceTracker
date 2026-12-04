@@ -45,7 +45,7 @@ def datos_aislados(tmp_path):
     Redirige la persistencia JSON a un directorio temporal para cada test.
     Crea datos semilla mínimos para las pruebas.
     """
-    with mock.patch("src.services.persistencia_json._DATA_DIR", tmp_path):
+    with mock.patch("src.services.persistencia_sqlite._DATA_DIR", tmp_path):
         usuarios = [
             {"id": "USR001", "nombre": "Nicolas Urbina", "email": "nurbina@alumnos.utalca.cl"},
             {"id": "USR002", "nombre": "Cristian Aliaga", "email": "caliaga@alumnos.utalca.cl"},
@@ -308,3 +308,29 @@ class TestHealth:
         resp = client.get("/health")
         assert resp.status_code == 200
         assert resp.json()["status"] == "ok"
+
+
+def test_proyecto_con_apostrofes_se_guarda_literalmente(client):
+    ruta = "/api/v1/administracion/proyectos"
+    datos = {"id": "PRY001", "nombre": "Equipo O'Connor", "descripcion": "Iteracion 'A'"}
+    assert client.post(ruta, json=datos).status_code == 201
+    proyecto = client.get(f"{ruta}/PRY001").json()
+    assert proyecto["nombre"] == datos["nombre"]
+    assert proyecto["descripcion"] == datos["descripcion"]
+    assert [registro["id"] for registro in client.get(ruta).json()] == ["PRY001"]
+
+
+def test_importacion_json_se_ejecuta_una_sola_vez(datos_aislados):
+    from src.services.persistencia_sqlite import (
+        buscar_registro,
+        inicializar_datos_semilla,
+    )
+
+    archivo = datos_aislados / "proyectos.json"
+    proyecto = {"id": "PRY001", "nombre": "Proyecto previo", "descripcion": ""}
+    archivo.write_text(json.dumps([proyecto]), encoding="utf-8")
+    inicializar_datos_semilla()
+
+    archivo.write_text("[]", encoding="utf-8")
+    inicializar_datos_semilla()
+    assert buscar_registro("proyectos", "id", "PRY001")["nombre"] == proyecto["nombre"]

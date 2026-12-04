@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 
 from src.models.miembro_proyecto import ROLES_PERMITIDOS, MiembroProyecto
-from src.services.excepciones import EntidadDuplicada, EntidadNoEncontrada, ReglaNegocioError
-from src.services.persistencia_json import agregar_registro, buscar_registro, buscar_registros, actualizar_registro
+from src.services.excepciones import EntidadNoEncontrada, ReglaNegocioError
+from src.services.persistencia_sqlite import buscar_registro, buscar_registros, guardar_miembro
 
 
 class GestorPermiso:
@@ -25,18 +25,10 @@ class GestorPermiso:
         if rol not in ROLES_PERMITIDOS:
             raise ReglaNegocioError(f"Rol '{rol}' no permitido. Roles válidos: {ROLES_PERMITIDOS}")
 
-        miembros = buscar_registros("miembros", filtros={"id_proyecto": id_proyecto, "id_usuario": id_usuario})
-
-        if miembros:
-            miembro_existente = miembros[0]
-            miembro_existente["rol"] = rol
-            actualizar_registro("miembros", "id_miembro", miembro_existente["id_miembro"], {"rol": rol})
-            return MiembroProyecto.from_dict(miembro_existente), False
-
         id_miembro = f"MBR-{uuid.uuid4().hex[:8].upper()}"
         miembro = MiembroProyecto(id_miembro=id_miembro, id_proyecto=id_proyecto, id_usuario=id_usuario, rol=rol)
-        agregar_registro("miembros", miembro.to_dict())
-        return miembro, True
+        registro, es_nuevo = guardar_miembro(miembro.to_dict())
+        return MiembroProyecto.from_dict(registro), es_nuevo
 
     def buscar_miembro(self, id_proyecto: str, id_usuario: str) -> MiembroProyecto:
         """Localiza la pertenencia de un usuario a un proyecto."""

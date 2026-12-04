@@ -45,7 +45,7 @@ class MiembroProyecto:
         return self.rol
 
     def to_dict(self) -> dict:
-        """Serializa el miembro para persistencia JSON."""
+        """Serializa el miembro para persistencia."""
         return {
             "id_miembro": self.id_miembro,
             "id_proyecto": self.id_proyecto,

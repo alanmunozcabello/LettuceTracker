@@ -14,14 +14,14 @@ from src.services.autenticacion import (
     crear_token_acceso,
     validar_token_acceso,
 )
-from src.services.persistencia_json import buscar_registro
+from src.services.persistencia_sqlite import buscar_registro
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Autenticación"])
 
 
 @router.post("/login", response_model=LoginResponse, summary="Iniciar sesión")
 def iniciar_sesion(datos: LoginRequest) -> Response:
-    """Valida correo y contraseña contra los usuarios registrados en JSON."""
+    """Valida correo y contraseña contra los usuarios registrados en SQLite."""
     try:
         usuario = autenticar_usuario(datos.email, datos.contrasena)
     except CredencialesInvalidas:

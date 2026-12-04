@@ -56,8 +56,7 @@ La documentación interactiva está disponible en `http://127.0.0.1:8000/docs`.
 ### Login provisional
 
 El formulario está disponible en `http://127.0.0.1:8000/static/html/login.html`.
-El endpoint `POST /api/v1/auth/login` valida el correo y la contraseña contra
-`src/data/usuarios.json`. Esta versión es únicamente para el avance del
+El endpoint `POST /api/v1/auth/login` valida el correo y la contraseña contra la tabla de usuarios en SQLite. Esta versión es únicamente para el avance del
 proyecto: las contraseñas se almacenan y comparan en texto plano, no se crean
 sesiones persistentes, y esta implementación debe reemplazarse antes de usar
 el sistema en producción.
@@ -70,16 +69,26 @@ local.
 
 ### Administración de proyectos y usuarios (MD0008)
 
-Configura `LETTUCE_ADMIN_IDS` antes de iniciar la API con los identificadores
-de las cuentas administradoras existentes en `src/data/usuarios.json`, separados
-por comas. Por ejemplo, en PowerShell:
+Copia `.env.example` a `.env` en la raíz del repositorio. En
+`LETTUCE_ADMIN_IDS`, indica los IDs de las cuentas administradoras existentes,
+separados por comas. En `LETTUCE_JWT_SECRET`, coloca una clave propia que puedes
+generar con `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
-```powershell
-$env:LETTUCE_ADMIN_IDS = "USR001"
-uvicorn src.app:app --reload
-```
+La API carga el archivo al iniciar. Las variables ya exportadas en la terminal
+tienen prioridad. Reinicia Uvicorn después de editar el archivo.
 
 Inicia sesión con una de las cuentas autorizadas para usar las operaciones
 de proyectos, matrículas y membresías. Si la variable está vacía, ninguna
 cuenta tiene acceso administrativo. Los roles asignados dentro de un proyecto
 son independientes del acceso administrativo.
+
+### Persistencia SQLite y MD0002
+
+Al iniciar la API se crea `src/data/lettuce_tracker.sqlite3` con el
+módulo `sqlite3` de Python. Si existen archivos JSON de una versión
+anterior, se importan una sola vez, en una transacción. Los archivos quedan
+disponibles como respaldo. Las operaciones posteriores se guardan en SQLite.
+
+Las consultas envían los valores por separado mediante parámetros `?`.
+Las tablas y columnas se limitan a las definidas por el esquema. La validación
+de tipos y formatos sigue en los esquemas de la API.

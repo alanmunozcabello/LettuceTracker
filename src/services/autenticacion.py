@@ -1,4 +1,4 @@
-"""Autenticación básica contra la colección JSON de usuarios."""
+"""Autenticación básica contra la tabla de usuarios en SQLite."""
 
 from __future__ import annotations
 
@@ -6,11 +6,15 @@ import hmac
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 import jwt
+from dotenv import load_dotenv
 
-from src.services.persistencia_json import cargar_coleccion
+from src.services.persistencia_sqlite import cargar_coleccion
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 4

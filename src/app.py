@@ -13,7 +13,7 @@ from src.route.autenticacion_routes import (
     router as autenticacion_router,
 )
 from src.services.autenticacion import JWT_COOKIE_NAME
-from src.services.persistencia_json import inicializar_datos_semilla
+from src.services.persistencia_sqlite import inicializar_datos_semilla
 
 app = FastAPI(
     title="LettuceTracker API",
@@ -69,3 +69,7 @@ def health_check():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("src.app:app", host="0.0.0.0", port=8000, reload=True)
+
+#Por si falla vs code: 
+#   cd LettuceTracker
+#   python -m uvicorn src.app:app --reload

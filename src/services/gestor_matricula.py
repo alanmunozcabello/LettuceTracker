@@ -6,7 +6,7 @@ import uuid
 
 from src.models.matricula import Matricula
 from src.services.excepciones import EntidadDuplicada, EntidadNoEncontrada, ReglaNegocioError
-from src.services.persistencia_json import agregar_registro, buscar_registro, buscar_registros
+from src.services.persistencia_sqlite import agregar_registro, buscar_registro, buscar_registros
 
 
 class GestorMatricula:

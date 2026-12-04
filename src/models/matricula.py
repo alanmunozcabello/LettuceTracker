@@ -5,8 +5,8 @@ Representa la inscripción de un estudiante (usuario) en un curso.
 
 NOTA — Dependencia no verificable:
 El repositorio actual no posee una entidad de Curso ni un sistema de usuarios
-con persistencia. Por lo tanto, la verificación de existencia de usuario y
-curso se realiza contra los datos almacenados en los archivos JSON provisionales.
+independiente. La existencia del usuario y del curso se verifica
+contra las tablas de SQLite.
 Cuando exista un módulo de Cursos y de Usuarios, las validaciones deben
 delegarse a esos módulos.
 """
@@ -35,7 +35,7 @@ class Matricula:
         }
 
     def to_dict(self) -> dict:
-        """Serializa la matrícula para persistencia JSON."""
+        """Serializa la matrícula para persistencia."""
         return self.get_detalles()
 
     @classmethod

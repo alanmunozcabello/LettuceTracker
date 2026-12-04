@@ -42,7 +42,7 @@ class Proyecto:
         return self.nombre
 
     def to_dict(self) -> dict:
-        """Serializa el proyecto a diccionario para persistencia JSON."""
+        """Serializa el proyecto a diccionario para persistencia."""
         return {
             "id": self.id,
             "nombre": self.nombre,

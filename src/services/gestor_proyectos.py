@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.models.proyecto import Proyecto
 from src.services.excepciones import EntidadDuplicada, EntidadNoEncontrada, ReglaNegocioError
-from src.services.persistencia_json import agregar_registro, buscar_registro, cargar_coleccion
+from src.services.persistencia_sqlite import agregar_registro, buscar_registro, cargar_coleccion
 
 
 class GestorProyectos:

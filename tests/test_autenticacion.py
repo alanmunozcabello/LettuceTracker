@@ -1,4 +1,4 @@
-"""Pruebas del login provisional contra usuarios almacenados en JSON."""
+"""Pruebas del login provisional contra usuarios almacenados en SQLite."""
 
 from __future__ import annotations
 
@@ -22,10 +22,11 @@ def client(tmp_path):
     ]
     (tmp_path / "usuarios.json").write_text(json.dumps(usuarios), encoding="utf-8")
 
-    with mock.patch("src.services.persistencia_json._DATA_DIR", tmp_path):
+    with mock.patch("src.services.persistencia_sqlite._DATA_DIR", tmp_path):
         from src.app import app
 
-        yield TestClient(app)
+        with TestClient(app) as client:
+            yield client
 
 
 def test_login_exitoso(client):
