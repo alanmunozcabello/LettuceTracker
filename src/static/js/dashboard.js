@@ -136,7 +136,7 @@ async function cargarListaProyectos() {
         });
 
     } catch (e) {
-        console.error('Error al listar proyectos:', e);
+        mostrarToast(e.message, 'error');
     }
 }
 

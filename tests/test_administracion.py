@@ -65,10 +65,42 @@ def datos_aislados(tmp_path):
 
 
 @pytest.fixture
-def client():
-    """TestClient de FastAPI."""
+def client(monkeypatch):
+    """Cliente autenticado como administrador de las cuentas de prueba."""
     from src.app import app
-    return TestClient(app)
+    from src.services.autenticacion import JWT_COOKIE_NAME, crear_token_acceso
+
+    monkeypatch.setenv("LETTUCE_ADMIN_IDS", "USR001")
+    with TestClient(app) as client:
+        client.cookies.set(
+            JWT_COOKIE_NAME,
+            crear_token_acceso({"id": "USR001", "email": "admin@example.com"}),
+        )
+        yield client
+
+
+@pytest.mark.parametrize(
+    ("metodo", "ruta"),
+    [
+        ("GET", "/proyectos"),
+        ("POST", "/proyectos"),
+        ("GET", "/matriculas"),
+        ("POST", "/matriculas"),
+        ("POST", "/proyectos/PRY001/miembros"),
+    ],
+)
+def test_operaciones_administrativas_requieren_permiso(client, metodo, ruta):
+    from src.services.autenticacion import JWT_COOKIE_NAME, crear_token_acceso
+
+    client.cookies.clear()
+    url = f"/api/v1/administracion{ruta}"
+    assert client.request(metodo, url).status_code == 401
+
+    client.cookies.set(
+        JWT_COOKIE_NAME,
+        crear_token_acceso({"id": "USR002", "email": "estudiante@example.com"}),
+    )
+    assert client.request(metodo, url).status_code == 403
 
 
 # Pruebas de proyectos

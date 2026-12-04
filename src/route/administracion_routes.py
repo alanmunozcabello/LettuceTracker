@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query, status
+import os
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 
 from src.models.schemas import (
@@ -15,10 +17,33 @@ from src.models.schemas import (
     VerificarPermisoRequest,
     VerificarPermisoResponse,
 )
+from src.route.autenticacion_routes import _usuario_de_token
 from src.services.administracion_facade import AdministracionFacade
+from src.services.autenticacion import JWT_COOKIE_NAME
 from src.services.excepciones import EntidadDuplicada, EntidadNoEncontrada, ReglaNegocioError
 
-router = APIRouter(prefix="/api/v1/administracion", tags=["Administración"])
+def requerir_administrador(
+    token: str | None = Cookie(default=None, alias=JWT_COOKIE_NAME),
+) -> None:
+    """Restringe las operaciones administrativas a cuentas autorizadas."""
+    usuario = _usuario_de_token(token)
+    administradores = {
+        identificador.strip()
+        for identificador in os.getenv("LETTUCE_ADMIN_IDS", "").split(",")
+        if identificador.strip()
+    }
+    if usuario["id"] not in administradores: #cambiar una vez se tenga db sql
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requiere acceso de administrador.",
+        )
+
+
+router = APIRouter(
+    prefix="/api/v1/administracion",
+    tags=["Administración"],
+    dependencies=[Depends(requerir_administrador)],
+)
 _facade = AdministracionFacade()
 
 

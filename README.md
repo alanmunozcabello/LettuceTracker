@@ -67,3 +67,19 @@ El login crea un JWT con una duración máxima de 4 horas en una cookie
 la elimina. La clave de firma se puede configurar con la variable de entorno
 `LETTUCE_JWT_SECRET`; el valor incluido en el código es solo para desarrollo
 local.
+
+### Administración de proyectos y usuarios (MD0008)
+
+Configura `LETTUCE_ADMIN_IDS` antes de iniciar la API con los identificadores
+de las cuentas administradoras existentes en `src/data/usuarios.json`, separados
+por comas. Por ejemplo, en PowerShell:
+
+```powershell
+$env:LETTUCE_ADMIN_IDS = "USR001"
+uvicorn src.app:app --reload
+```
+
+Inicia sesión con una de las cuentas autorizadas para usar las operaciones
+de proyectos, matrículas y membresías. Si la variable está vacía, ninguna
+cuenta tiene acceso administrativo. Los roles asignados dentro de un proyecto
+son independientes del acceso administrativo.
