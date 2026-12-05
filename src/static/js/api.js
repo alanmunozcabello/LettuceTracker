@@ -1,5 +1,39 @@
 // Cliente API REST con Fetch
 const API_BASE = '/api/v1';
+const canalSesion = typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel('lettuce-auth');
+
+function irAlLogin() {
+    if (window.location.pathname !== '/static/html/login.html') {
+        window.location.replace('/static/html/login.html');
+    }
+}
+
+async function fetchApi(url, opciones) {
+    const respuesta = await fetch(url, opciones);
+    if (respuesta.status === 401) {
+        irAlLogin();
+        throw new Error('La sesión expiró. Inicia sesión nuevamente.');
+    }
+    return respuesta;
+}
+
+if (canalSesion) {
+    canalSesion.addEventListener('message', evento => {
+        if (evento.data === 'logout') irAlLogin();
+    });
+}
+
+window.addEventListener('pageshow', evento => {
+    if (evento.persisted) {
+        api.getSesion().catch(irAlLogin);
+    }
+});
+
+window.addEventListener('focus', () => {
+    api.getSesion().catch(irAlLogin);
+});
 
 async function peticionTareas(idProyecto, sufijo = '', metodo = 'GET', datos) {
     const url = `${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto)}/tareas${sufijo}`;
@@ -8,7 +42,7 @@ async function peticionTareas(idProyecto, sufijo = '', metodo = 'GET', datos) {
         opciones.headers = { 'Content-Type': 'application/json' };
         opciones.body = JSON.stringify(datos);
     }
-    const res = await fetch(url, opciones);
+    const res = await fetchApi(url, opciones);
     const cuerpo = await res.json();
     if (!res.ok) {
         const mensaje = typeof cuerpo.detail === 'string'
@@ -34,7 +68,7 @@ export const api = {
 
     // Sesión actual
     async getSesion() {
-        const res = await fetch(`${API_BASE}/auth/me`, {
+        const res = await fetchApi(`${API_BASE}/auth/me`, {
             credentials: 'same-origin',
             cache: 'no-store'
         });
@@ -44,14 +78,17 @@ export const api = {
 
     // Cerrar sesión
     async logout() {
-        return await fetch(`${API_BASE}/auth/logout`, {
+        const res = await fetchApi(`${API_BASE}/auth/logout`, {
             method: 'POST',
             credentials: 'same-origin'
         });
+        if (!res.ok) throw new Error('No fue posible cerrar la sesión.');
+        if (canalSesion) canalSesion.postMessage('logout');
+        return res;
     },
 
     async enviarFeedback(datos) {
-        const res = await fetch(`${API_BASE}/feedback`, {
+        const res = await fetchApi(`${API_BASE}/feedback`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
@@ -64,7 +101,7 @@ export const api = {
 
     // Listar proyectos
     async listarProyectos() {
-        const res = await fetch(`${API_BASE}/administracion/proyectos`, {
+        const res = await fetchApi(`${API_BASE}/administracion/proyectos`, {
             credentials: 'same-origin',
             cache: 'no-store'
         });
@@ -75,7 +112,7 @@ export const api = {
 
     // Crear proyecto
     async crearProyecto(datos) {
-        const res = await fetch(`${API_BASE}/administracion/proyectos`, {
+        const res = await fetchApi(`${API_BASE}/administracion/proyectos`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
@@ -88,7 +125,7 @@ export const api = {
 
     // Consultar proyecto por ID
     async consultarProyecto(idProyecto) {
-        const res = await fetch(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}`, {
+        const res = await fetchApi(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}`, {
             credentials: 'same-origin'
         });
         const json = await res.json().catch(() => ({}));
@@ -98,7 +135,7 @@ export const api = {
 
     // Listar miembros de un proyecto
     async listarMiembros(idProyecto) {
-        const res = await fetch(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros`, {
+        const res = await fetchApi(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros`, {
             credentials: 'same-origin',
             cache: 'no-store'
         });
@@ -109,7 +146,7 @@ export const api = {
 
     // Asignar o actualizar rol de miembro
     async asignarMiembro(idProyecto, datos) {
-        const res = await fetch(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros`, {
+        const res = await fetchApi(`${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
@@ -122,7 +159,7 @@ export const api = {
 
     // Consultar miembro
     async consultarMiembro(idProyecto, idUsuario) {
-        const res = await fetch(
+        const res = await fetchApi(
             `${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros/${encodeURIComponent(idUsuario.trim())}`,
             { credentials: 'same-origin' }
         );
@@ -133,7 +170,7 @@ export const api = {
 
     // Consultar permisos
     async consultarPermisos(idProyecto, idUsuario) {
-        const res = await fetch(
+        const res = await fetchApi(
             `${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros/${encodeURIComponent(idUsuario.trim())}/permisos`,
             { credentials: 'same-origin' }
         );
@@ -144,7 +181,7 @@ export const api = {
 
     // Verificar permiso
     async verificarPermiso(idProyecto, idUsuario, rol) {
-        const res = await fetch(
+        const res = await fetchApi(
             `${API_BASE}/administracion/proyectos/${encodeURIComponent(idProyecto.trim())}/miembros/${encodeURIComponent(idUsuario.trim())}/verificar-permiso`,
             {
                 method: 'POST',
@@ -160,7 +197,7 @@ export const api = {
 
     // Registrar matrícula
     async matricularEstudiante(datos) {
-        const res = await fetch(`${API_BASE}/administracion/matriculas`, {
+        const res = await fetchApi(`${API_BASE}/administracion/matriculas`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
@@ -178,7 +215,7 @@ export const api = {
         if (filtros.id_curso) params.append('id_curso', filtros.id_curso);
 
         const url = `${API_BASE}/administracion/matriculas${params.toString() ? '?' + params.toString() : ''}`;
-        const res = await fetch(url, {
+        const res = await fetchApi(url, {
             credentials: 'same-origin',
             cache: 'no-store'
         });
@@ -189,7 +226,7 @@ export const api = {
 
     // Consultar matrícula por ID
     async consultarMatricula(idMatricula) {
-        const res = await fetch(`${API_BASE}/administracion/matriculas/${encodeURIComponent(idMatricula.trim())}`, {
+        const res = await fetchApi(`${API_BASE}/administracion/matriculas/${encodeURIComponent(idMatricula.trim())}`, {
             credentials: 'same-origin'
         });
         const json = await res.json().catch(() => ({}));

@@ -163,6 +163,27 @@ def buscar_registro(nombre: str, campo: str, valor: str) -> dict[str, Any] | Non
     return filas[0] if filas else None
 
 
+def revocar_token(jti: str, expires_at: int) -> None:
+    """Marca un JWT como revocado hasta que expire."""
+    with _conexion() as conexion:
+        conexion.execute(
+            "DELETE FROM revoked_tokens WHERE expires_at <= CAST(strftime('%s', 'now') AS INTEGER)"
+        )
+        conexion.execute(
+            "INSERT OR REPLACE INTO revoked_tokens (jti, expires_at) VALUES (?, ?)",
+            (jti, expires_at),
+        )
+
+
+def token_revocado(jti: str, ahora: int) -> bool:
+    """Indica si el JWT sigue dentro de su periodo de revocación."""
+    with _conexion() as conexion:
+        return conexion.execute(
+            "SELECT 1 FROM revoked_tokens WHERE jti = ? AND expires_at > ?",
+            (jti, ahora),
+        ).fetchone() is not None
+
+
 def inicializar_datos_semilla() -> None:
     """Crea el esquema e importa los archivos existentes en una sola transaccion."""
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -195,6 +216,15 @@ def inicializar_datos_semilla() -> None:
                 "CREATE INDEX IF NOT EXISTS feedback_por_usuario ON feedback (id_usuario)"
             )
             conexion.execute("PRAGMA user_version = 4")
+            version = 4
+        if version < 5:
+            conexion.execute(
+                """CREATE TABLE IF NOT EXISTS revoked_tokens (
+                    jti TEXT PRIMARY KEY NOT NULL,
+                    expires_at INTEGER NOT NULL
+                )"""
+            )
+            conexion.execute("PRAGMA user_version = 5")
 
 
 def _importar_datos_iniciales(conexion) -> None:

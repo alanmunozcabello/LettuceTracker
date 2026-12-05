@@ -36,9 +36,10 @@ def client(tmp_path):
 def test_pagina_feedback_requiere_autenticacion(client):
     client.cookies.clear()
 
-    response = client.get("/static/html/feedback.html")
+    response = client.get("/static/html/feedback.html", follow_redirects=False)
 
-    assert response.status_code == 401
+    assert response.status_code == 303
+    assert response.headers["location"] == "/static/html/login.html"
 
 
 def test_envio_feedback_requiere_autenticacion(client):

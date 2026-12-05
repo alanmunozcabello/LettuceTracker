@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any
 import jwt
 from dotenv import load_dotenv
 
-from src.services.persistencia_sqlite import cargar_coleccion
+from src.services.persistencia_sqlite import cargar_coleccion, token_revocado
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
@@ -23,6 +24,7 @@ JWT_SECRET = os.getenv(
     "LETTUCE_JWT_SECRET",
     "dev-only-change-this-secret-before-deployment",
 )
+JWT_COOKIE_SECURE = os.getenv("LETTUCE_COOKIE_SECURE", "false").strip().casefold() == "true"
 
 
 class CredencialesInvalidas(Exception):
@@ -67,8 +69,18 @@ def crear_token_acceso(usuario: dict[str, Any]) -> str:
 
 
 def validar_token_acceso(token: str) -> dict[str, Any]:
-    """Valida firma y expiración del JWT y devuelve sus claims."""
+    """Valida firma, expiración y revocación del JWT y devuelve sus claims."""
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        claims = jwt.decode(
+            token,
+            JWT_SECRET,
+            algorithms=[JWT_ALGORITHM],
+            options={"require": ["exp", "iat", "sub", "jti"]},
+        )
     except jwt.InvalidTokenError as exc:
         raise CredencialesInvalidas from exc
+
+    jti = claims.get("jti")
+    if not isinstance(jti, str) or not jti or token_revocado(jti, int(time.time())):
+        raise CredencialesInvalidas
+    return claims

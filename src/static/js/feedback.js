@@ -64,8 +64,12 @@ function configurarFormulario() {
 function configurarCierreSesion() {
     document.getElementById('logout-link').addEventListener('click', async evento => {
         evento.preventDefault();
-        await api.logout();
-        window.location.replace('/static/html/login.html');
+        try {
+            await api.logout();
+            window.location.replace('/static/html/login.html');
+        } catch (error) {
+            mostrarMensaje(error.message, 'error');
+        }
     });
 }
 

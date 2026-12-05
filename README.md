@@ -62,10 +62,16 @@ sesiones persistentes, y esta implementación debe reemplazarse antes de usar
 el sistema en producción.
 
 El login crea un JWT con una duración máxima de 4 horas en una cookie
-`HttpOnly`. El dashboard valida esa cookie en el servidor y el botón **Salir**
-la elimina. La clave de firma se puede configurar con la variable de entorno
-`LETTUCE_JWT_SECRET`; el valor incluido en el código es solo para desarrollo
-local.
+`HttpOnly`. Las interfaces de dashboard, feedback y matrículas validan la
+sesión en el servidor y no se almacenan en la caché del navegador. Al cerrar
+sesión se revoca el identificador del JWT en SQLite, por lo que tampoco puede
+reutilizarse una copia del token; las demás pestañas reciben el aviso de cierre
+y la navegación atrás vuelve a validar la sesión.
+
+La clave de firma se configura con `LETTUCE_JWT_SECRET`; el valor incluido en
+el código es solo para desarrollo local. En producción con HTTPS, define
+`LETTUCE_COOKIE_SECURE=true` para que la cookie solo viaje por conexiones
+cifradas. En desarrollo local por HTTP el valor predeterminado es `false`.
 
 ### Administración de proyectos y usuarios (MD0008)
 

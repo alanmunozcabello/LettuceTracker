@@ -428,8 +428,12 @@ function setupLogout() {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async (e) => {
             e.preventDefault();
-            await api.logout();
-            window.location.replace('/static/html/login.html');
+            try {
+                await api.logout();
+                window.location.replace('/static/html/login.html');
+            } catch (error) {
+                mostrarToast(error.message, 'error');
+            }
         });
     }
 }

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import Cookie, FastAPI
+from fastapi import Cookie, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.route.administracion_routes import router as administracion_router
 from src.route.autenticacion_routes import (
-    _usuario_de_token,
+    _respuesta_pagina_protegida,
     router as autenticacion_router,
 )
 from src.route.feedback_routes import router as feedback_router
@@ -38,28 +37,39 @@ app.include_router(autenticacion_router)
 app.include_router(feedback_router)
 
 
+@app.middleware("http")
+async def no_cache_api_responses(request, call_next):
+    """Evita que el navegador almacene respuestas que contienen datos de sesión."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.get("/static/html/dashboard.html", include_in_schema=False)
 def dashboard_estatico_protegido(
     token: str | None = Cookie(default=None, alias=JWT_COOKIE_NAME),
-) -> FileResponse:
+) -> Response:
     """Evita el acceso directo al HTML del dashboard sin autenticación."""
-    _usuario_de_token(token)
-    return FileResponse(
-        "src/static/html/dashboard.html",
-        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
-    )
+    return _respuesta_pagina_protegida("src/static/html/dashboard.html", token)
 
 
 @app.get("/static/html/feedback.html", include_in_schema=False)
 def feedback_estatico_protegido(
     token: str | None = Cookie(default=None, alias=JWT_COOKIE_NAME),
-) -> FileResponse:
+) -> Response:
     """Sirve la encuesta solo a usuarios autenticados."""
-    _usuario_de_token(token)
-    return FileResponse(
-        "src/static/html/feedback.html",
-        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
-    )
+    return _respuesta_pagina_protegida("src/static/html/feedback.html", token)
+
+
+@app.get("/static/html/matriculas.html", include_in_schema=False)
+def matriculas_estatico_protegido(
+    token: str | None = Cookie(default=None, alias=JWT_COOKIE_NAME),
+) -> Response:
+    """Sirve la pantalla de matrículas solo a usuarios autenticados."""
+    return _respuesta_pagina_protegida("src/static/html/matriculas.html", token)
 
 
 app.mount("/static", StaticFiles(directory="src/static"), name="static")
