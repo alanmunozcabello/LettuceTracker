@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cuéntanos cómo mejorar tu experiencia con Lettuce Tracker.">
+    <title>Feedback | Lettuce Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/feedback.css">
+</head>
+
+<body>
+    <header class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand-section">
+                <a href="/static/html/dashboard.html" class="navbar-brand">
+                    <div class="brand-icon-box" aria-hidden="true">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                            <path d="M2 17l10 5 10-5"></path>
+                            <path d="M2 12l10 5 10-5"></path>
+                        </svg>
+                    </div>
+                    <span class="brand-title">Lettuce Tracker</span>
+                </a>
+                <nav class="navbar-nav" aria-label="Navegación principal">
+                    <a href="/static/html/dashboard.html" class="nav-link">Proyectos y Equipo</a>
+                    <a href="/static/html/matriculas.html" class="nav-link">Matrículas Académicas</a>
+                    <a href="/static/html/feedback.html" class="nav-link active" aria-current="page">Feedback</a>
+                </nav>
+            </div>
+            <div class="navbar-actions">
+                <div class="user-profile-btn">
+                    <div class="user-avatar" aria-hidden="true">U</div>
+                    <div class="user-info-text">
+                        <span class="user-name">Cargando...</span>
+                        <span class="user-role">Conectando...</span>
+                    </div>
+                    <a href="#" id="logout-link" class="feedback-logout" title="Cerrar sesión">
+                        <span>Salir</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="context-header">
+        <div class="context-header-container">
+            <div>
+                <div class="context-meta-tag">Tu opinión nos ayuda</div>
+                <h1 class="context-title">Encuesta de experiencia</h1>
+                <p class="feedback-intro">Queremos que Lettuce Tracker sea más útil para ti. Responde esta breve encuesta;
+                    tus comentarios nos ayudan a priorizar mejoras.</p>
+            </div>
+            <a href="/static/html/dashboard.html" class="btn-secondary">Volver a Proyectos</a>
+        </div>
+    </section>
+
+    <main class="dashboard-main feedback-main">
+        <section class="feedback-hero" aria-label="Información de la encuesta">
+            <div class="feedback-hero-mark" aria-hidden="true">✦</div>
+            <div>
+                <span class="feedback-eyebrow">MD0018 · Módulo de feedback</span>
+                <h2>Ayúdanos a mejorar</h2>
+                <p>Solo toma un par de minutos. No hay respuestas correctas o incorrectas.</p>
+            </div>
+            <div class="feedback-time"><span aria-hidden="true">◷</span> 2 min</div>
+        </section>
+
+        <div class="feedback-layout">
+            <section class="tasks-panel feedback-form-panel">
+                <div class="feedback-panel-heading">
+                    <div>
+                        <h2 class="tasks-panel-title">Cuéntanos tu experiencia</h2>
+                        <p class="tasks-panel-subtitle">Tus respuestas se guardan de forma segura para orientar mejoras.</p>
+                    </div>
+                    <span class="badge badge-blue">5 preguntas</span>
+                </div>
+
+                <form id="feedback-form" class="feedback-form">
+                    <fieldset class="feedback-question">
+                        <legend>1. En general, ¿qué tan satisfecho/a estás con Lettuce Tracker?</legend>
+                        <p class="feedback-question-hint">1 = Nada satisfecho/a · 5 = Muy satisfecho/a</p>
+                        <div class="feedback-scale" role="radiogroup" aria-label="Nivel de satisfacción">
+                            <label><input type="radio" name="satisfaccion" value="1" required><span>1</span></label>
+                            <label><input type="radio" name="satisfaccion" value="2"><span>2</span></label>
+                            <label><input type="radio" name="satisfaccion" value="3"><span>3</span></label>
+                            <label><input type="radio" name="satisfaccion" value="4"><span>4</span></label>
+                            <label><input type="radio" name="satisfaccion" value="5"><span>5</span></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="feedback-question">
+                        <legend>2. ¿Qué tan fácil te resulta encontrar lo que necesitas?</legend>
+                        <p class="feedback-question-hint">1 = Muy difícil · 5 = Muy fácil</p>
+                        <div class="feedback-scale" role="radiogroup" aria-label="Facilidad de uso">
+                            <label><input type="radio" name="facilidad" value="1" required><span>1</span></label>
+                            <label><input type="radio" name="facilidad" value="2"><span>2</span></label>
+                            <label><input type="radio" name="facilidad" value="3"><span>3</span></label>
+                            <label><input type="radio" name="facilidad" value="4"><span>4</span></label>
+                            <label><input type="radio" name="facilidad" value="5"><span>5</span></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="feedback-question">
+                        <legend>3. ¿Qué tan probable es que recomiendes el sistema a otra persona?</legend>
+                        <p class="feedback-question-hint">0 = Nada probable · 10 = Muy probable</p>
+                        <div class="feedback-scale feedback-scale-wide" role="radiogroup" aria-label="Probabilidad de recomendación">
+                            <label><input type="radio" name="recomendacion" value="0" required><span>0</span></label>
+                            <label><input type="radio" name="recomendacion" value="1"><span>1</span></label>
+                            <label><input type="radio" name="recomendacion" value="2"><span>2</span></label>
+                            <label><input type="radio" name="recomendacion" value="3"><span>3</span></label>
+                            <label><input type="radio" name="recomendacion" value="4"><span>4</span></label>
+                            <label><input type="radio" name="recomendacion" value="5"><span>5</span></label>
+                            <label><input type="radio" name="recomendacion" value="6"><span>6</span></label>
+                            <label><input type="radio" name="recomendacion" value="7"><span>7</span></label>
+                            <label><input type="radio" name="recomendacion" value="8"><span>8</span></label>
+                            <label><input type="radio" name="recomendacion" value="9"><span>9</span></label>
+                            <label><input type="radio" name="recomendacion" value="10"><span>10</span></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="form-group">
+                        <label for="feedback-area" class="form-label">4. ¿Qué área usas o quieres comentar?</label>
+                        <select id="feedback-area" name="area" class="form-select">
+                            <option value="general">Experiencia general</option>
+                            <option value="proyectos">Proyectos y equipo</option>
+                            <option value="tareas">Tareas</option>
+                            <option value="matriculas">Matrículas académicas</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="feedback-comment" class="form-label">5. ¿Qué mejorarías o qué te ha gustado?</label>
+                        <textarea id="feedback-comment" name="comentario" class="form-control" rows="4"
+                            maxlength="1000" placeholder="Comparte una idea, problema o comentario (opcional)"></textarea>
+                        <span class="form-hint">Hasta 1000 caracteres.</span>
+                    </div>
+
+                    <div id="feedback-message" class="feedback-message" role="status" aria-live="polite"></div>
+                    <div class="feedback-actions">
+                        <button type="reset" class="btn-secondary">Limpiar respuestas</button>
+                        <button type="submit" class="btn-primary" id="feedback-submit">Enviar feedback <span aria-hidden="true">→</span></button>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="feedback-aside">
+                <section class="tasks-panel feedback-info-card">
+                    <div class="feedback-info-icon" aria-hidden="true">◎</div>
+                    <h2>Tu voz cuenta</h2>
+                    <p>Usaremos las respuestas para detectar qué funciona bien y qué conviene mejorar en la plataforma.</p>
+                    <ul>
+                        <li>Tu opinión se asocia a tu cuenta para contextualizar las respuestas.</li>
+                        <li>Los comentarios se revisan para orientar mejoras del sistema.</li>
+                        <li>Responder es voluntario y puedes dejar el comentario abierto en blanco.</li>
+                    </ul>
+                </section>
+                <section class="feedback-aside-note">
+                    <strong>¿Encontraste un problema?</strong>
+                    <p>Descríbelo en el comentario e indica en qué sección ocurrió para que podamos revisarlo.</p>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <p>© 2026 Universidad de Talca · Departamento de Ciencias de la Computación (DCC) · Lettuce Tracker</p>
+    </footer>
+
+    <script type="module" src="/static/js/feedback.js"></script>
+</body>
+
+</html>

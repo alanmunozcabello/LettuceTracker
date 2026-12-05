@@ -12,6 +12,7 @@ from src.route.autenticacion_routes import (
     _usuario_de_token,
     router as autenticacion_router,
 )
+from src.route.feedback_routes import router as feedback_router
 from src.services.autenticacion import JWT_COOKIE_NAME
 from src.services.persistencia_sqlite import inicializar_datos_semilla
 
@@ -34,6 +35,7 @@ app.add_middleware(
 
 app.include_router(administracion_router)
 app.include_router(autenticacion_router)
+app.include_router(feedback_router)
 
 
 @app.get("/static/html/dashboard.html", include_in_schema=False)
@@ -44,6 +46,18 @@ def dashboard_estatico_protegido(
     _usuario_de_token(token)
     return FileResponse(
         "src/static/html/dashboard.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
+@app.get("/static/html/feedback.html", include_in_schema=False)
+def feedback_estatico_protegido(
+    token: str | None = Cookie(default=None, alias=JWT_COOKIE_NAME),
+) -> FileResponse:
+    """Sirve la encuesta solo a usuarios autenticados."""
+    _usuario_de_token(token)
+    return FileResponse(
+        "src/static/html/feedback.html",
         headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
     )
 

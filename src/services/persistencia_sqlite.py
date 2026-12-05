@@ -20,6 +20,10 @@ _COLUMNAS = {
     "miembros": ("id_miembro", "id_proyecto", "id_usuario", "rol"),
     "tareas": ("id_tarea", "id_proyecto", "id_usuario", "titulo", "descripcion", "hito",
                "fecha_limite", "estado", "motivo_rechazo"),
+    "feedback": (
+        "id_feedback", "id_usuario", "satisfaccion", "facilidad",
+        "recomendacion", "area", "comentario", "fecha",
+    ),
 }
 
 _ESQUEMA = (
@@ -109,7 +113,12 @@ def agregar_registro(nombre: str, registro: dict[str, Any]) -> None:
             _insertar(conexion, nombre, registro)
     except sqlite3.IntegrityError as error:
         if error.sqlite_errorcode in (sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY, sqlite3.SQLITE_CONSTRAINT_UNIQUE):
-            entidad = {"proyectos": "Proyecto", "matriculas": "Matricula", "tareas": "Tarea"}[nombre]
+            entidad = {
+                "proyectos": "Proyecto",
+                "matriculas": "Matricula",
+                "tareas": "Tarea",
+                "feedback": "Feedback",
+            }[nombre]
             raise EntidadDuplicada(entidad, registro[_COLUMNAS[nombre][0]]) from error
         raise
 
@@ -168,6 +177,24 @@ def inicializar_datos_semilla() -> None:
         if version < 3:
             conexion.execute("ALTER TABLE tareas ADD COLUMN motivo_rechazo TEXT")
             conexion.execute("PRAGMA user_version = 3")
+            version = 3
+        if version < 4:
+            conexion.execute(
+                """CREATE TABLE IF NOT EXISTS feedback (
+                    id_feedback TEXT PRIMARY KEY NOT NULL,
+                    id_usuario TEXT NOT NULL REFERENCES usuarios(id),
+                    satisfaccion INTEGER NOT NULL CHECK (satisfaccion BETWEEN 1 AND 5),
+                    facilidad INTEGER NOT NULL CHECK (facilidad BETWEEN 1 AND 5),
+                    recomendacion INTEGER NOT NULL CHECK (recomendacion BETWEEN 0 AND 10),
+                    area TEXT NOT NULL CHECK (area IN ('general', 'proyectos', 'tareas', 'matriculas')),
+                    comentario TEXT NOT NULL DEFAULT '',
+                    fecha TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )"""
+            )
+            conexion.execute(
+                "CREATE INDEX IF NOT EXISTS feedback_por_usuario ON feedback (id_usuario)"
+            )
+            conexion.execute("PRAGMA user_version = 4")
 
 
 def _importar_datos_iniciales(conexion) -> None:

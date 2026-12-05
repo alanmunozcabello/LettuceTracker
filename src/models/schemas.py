@@ -47,6 +47,30 @@ class SesionResponse(BaseModel):
     usuario: dict[str, str | None]
 
 
+class FeedbackCreate(BaseModel):
+    """Respuesta de un usuario a la encuesta de experiencia."""
+
+    satisfaccion: int = Field(ge=1, le=5)
+    facilidad: int = Field(ge=1, le=5)
+    recomendacion: int = Field(ge=0, le=10)
+    area: Literal["general", "proyectos", "tareas", "matriculas"] = "general"
+    comentario: str = Field(default="", max_length=1000)
+
+    model_config = {"extra": "forbid"}
+
+    @field_validator("comentario")
+    @classmethod
+    def comentario_sin_espacios_exteriores(cls, valor: str) -> str:
+        return valor.strip()
+
+
+class FeedbackResponse(BaseModel):
+    """Confirmación de una respuesta guardada."""
+
+    id_feedback: str
+    fecha: str
+
+
 # Esquemas de proyecto
 
 class ProyectoCreate(BaseModel):

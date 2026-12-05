@@ -50,6 +50,18 @@ export const api = {
         });
     },
 
+    async enviarFeedback(datos) {
+        const res = await fetch(`${API_BASE}/feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(datos)
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.detail || 'No se pudo enviar la encuesta.');
+        return json;
+    },
+
     // Listar proyectos
     async listarProyectos() {
         const res = await fetch(`${API_BASE}/administracion/proyectos`, {
